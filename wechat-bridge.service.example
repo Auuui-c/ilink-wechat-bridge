@@ -1,0 +1,19 @@
+[Unit]
+Description=WeChat iLink bridge serve loop
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+# Adjust these two paths to where you cloned the repo.
+WorkingDirectory=/path/to/ilink-wechat-bridge
+ExecStart=/usr/bin/python3 /path/to/ilink-wechat-bridge/bridge.py serve
+Restart=on-failure
+RestartSec=10
+StartLimitIntervalSec=300
+StartLimitBurst=5
+TimeoutStopSec=15
+KillMode=control-group
+
+[Install]
+WantedBy=default.target
