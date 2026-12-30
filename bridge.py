@@ -29,6 +29,7 @@ import http.client
 import json
 import os
 import random
+import signal
 import sys
 import time
 import urllib.error
@@ -257,9 +258,20 @@ def cmd_serve():
         raise RuntimeError("not logged in, run `login` + `wait-login` first")
     owner = session["ilink_user_id"]
     buf = load_cursor()
+    def _on_signal(signum, _frame):
+        log(f"received signal {signum}, exiting")
+        raise SystemExit(128 + signum)
+    for sig in (signal.SIGTERM, signal.SIGINT):
+        signal.signal(sig, _on_signal)
     log(f"serve started, bot={session['ilink_bot_id']}, owner={owner}")
     backoff = 2
     while True:
+        # Heartbeat: lets a supervisor tell "alive but quiet" from dead.
+        try:
+            with open(os.path.join(STATE, "heartbeat"), "w") as f:
+                f.write(str(int(time.time())))
+        except OSError:
+            pass
         try:
             url = f"{session['baseurl']}/ilink/bot/getupdates"
             res = request_json(

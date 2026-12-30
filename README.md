@@ -17,6 +17,16 @@ WeChat user --DM--> bot identity (xxx@im.bot)
   serve loop sends pending replies via sendmessage, moves them to outbox/sent/
 ```
 
+```mermaid
+flowchart LR
+    U["WeChat user<br/>(owner only)"] -->|"DM"| B["Bot identity<br/>xxx@im.bot"]
+    B -->|"iLink long-poll<br/>getupdates"| S["bridge.py serve"]
+    S -->|"inbox/&lt;id&gt;.json"| A["Local AI assistant<br/>or any local program"]
+    A -->|"outbox/pending/&lt;id&gt;.json"| S
+    S -->|"sendmessage"| B
+    B -->|"reply"| U
+```
+
 The file queue is the whole interface: anything that can read JSON from
 `inbox/` and write JSON to `outbox/pending/` can sit on the other side.
 
@@ -64,10 +74,14 @@ the token), `python3 bridge.py send <to_user_id> <context_token> <text>`
 - Tencent may throttle or terminate the service; `serve` backs off and
   resumes. `errcode=-14` (session timeout) pauses for 1 hour.
 - In the author's deployment the `serve` loop has been observed to
-  exit roughly every 5 minutes for reasons not yet root-caused; a
-  supervisor that restarts it (systemd `Restart=on-failure`, or a
-  periodic watchdog) keeps it usable, and no messages are lost across
-  restarts because the queue is on disk. Root-cause fixes welcome.
+  exit silently at times (no traceback; the process is killed
+  externally, likely by the host runtime reaping background
+  processes). `serve` now logs SIGTERM/SIGINT and writes a heartbeat
+  to `state/heartbeat` every loop so a supervisor can tell "alive but
+  quiet" from dead. Run it under a supervisor that restarts it
+  (systemd `Restart=always`, see the example unit, or a periodic
+  watchdog); no messages are lost across restarts because the queue
+  and cursor are on disk.
 
 ## License
 

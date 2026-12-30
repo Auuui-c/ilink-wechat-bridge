@@ -8,7 +8,7 @@ Type=simple
 # Adjust these two paths to where you cloned the repo.
 WorkingDirectory=/path/to/ilink-wechat-bridge
 ExecStart=/usr/bin/python3 /path/to/ilink-wechat-bridge/bridge.py serve
-Restart=on-failure
+Restart=always
 RestartSec=10
 StartLimitIntervalSec=300
 StartLimitBurst=5
